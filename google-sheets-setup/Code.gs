@@ -77,7 +77,7 @@ function setupSheets() {
   var currentHeaders = headerRange.getValues()[0];
   if (!currentHeaders[0]) {
     headerRange.setValues([extraHeaders]);
-    headerRange.setBackground('#D81B60').setFontColor('#FFFFFF').setFontWeight('bold');
+    headerRange.setBackground('#15803D').setFontColor('#FFFFFF').setFontWeight('bold');
   }
   // ซ่อนคอลัมน์ P และ R ที่ไม่ได้ใช้ในฟอร์มสาธารณะ
   staffSheet.hideColumns(16);
@@ -94,7 +94,7 @@ function setupSheets() {
       ['ADMIN_PASSWORD', 'maetha2026', 'รหัสผ่านแอดมิน (แนะนำให้เปลี่ยนเป็นรหัสของคุณเอง)'],
       ['SURVEY_TITLE', 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG', 'ชื่อหัวข้อแบบสำรวจ'],
       ['SURVEY_SUBTITLE', 'โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY', 'คำอธิบายรอง'],
-      ['DEADLINE_TEXT', 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ (ภาพเสื้อเป็นเพียงแบบตัวอย่าง)', 'ข้อความแจ้งเตือน/กำหนดส่ง'],
+      ['DEADLINE_TEXT', 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ', 'ข้อความแจ้งเตือน/กำหนดส่ง'],
       ['CLOSED_MESSAGE', 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว หากต้องการแก้ไขกรุณาติดต่อผู้ดูแลระบบ', 'ข้อความเมื่อปิดรับฟอร์ม']
     ];
     configSheet.getRange(1, 1, configRows.length, 3).setValues(configRows);
@@ -124,8 +124,8 @@ function setupSheets() {
       ['ความคืบหน้า (%)', '', '', '=IF(D12>0, D11/D12, 0)']
     ];
     summarySheet.getRange(1, 1, summaryRows.length, 4).setValues(summaryRows);
-    summarySheet.getRange('A1:D1').merge().setBackground('#D81B60').setFontColor('#FFFFFF').setFontWeight('bold').setFontSize(13);
-    summarySheet.getRange('A2:D2').setBackground('#FCE4EC').setFontWeight('bold');
+    summarySheet.getRange('A1:D1').merge().setBackground('#15803D').setFontColor('#FFFFFF').setFontWeight('bold').setFontSize(13);
+    summarySheet.getRange('A2:D2').setBackground('#D1FAE5').setFontWeight('bold');
     summarySheet.getRange('A11:D14').setFontWeight('bold');
     summarySheet.getRange('D14').setNumberFormat('0.0%');
     summarySheet.autoResizeColumns(1, 4);
@@ -556,7 +556,7 @@ function getConfigMap() {
     ADMIN_PASSWORD: 'maetha2026',
     SURVEY_TITLE: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
     SURVEY_SUBTITLE: 'โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY',
-    DEADLINE_TEXT: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ (ภาพเสื้อเป็นเพียงแบบตัวอย่าง)',
+    DEADLINE_TEXT: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ',
     CLOSED_MESSAGE: 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว หากต้องการแก้ไขกรุณาติดต่อผู้ดูแลระบบ'
   };
   if (!sheet) return cfg;

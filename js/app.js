@@ -30,7 +30,7 @@
       allowSelfEdit: true,
       surveyTitle: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
       surveySubtitle: 'โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY',
-      deadlineText: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ (ภาพเสื้อเป็นเพียงแบบตัวอย่าง)',
+      deadlineText: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ',
       closedMessage: 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว หากต้องการแก้ไขกรุณาติดต่อผู้ดูแลระบบ'
     },
     staff: [],
@@ -67,7 +67,7 @@
         adminPassword: 'maetha2026',
         surveyTitle: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
         surveySubtitle: 'โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY',
-        deadlineText: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ (ภาพเสื้อเป็นเพียงแบบตัวอย่าง)',
+        deadlineText: 'กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ',
         closedMessage: 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว หากต้องการแก้ไขกรุณาติดต่อผู้ดูแลระบบ'
       },
       staff: JSON.parse(JSON.stringify(window.DEMO_SEED_STAFF || [])),

@@ -1,16 +1,16 @@
 /* ============================================================================
    MAE THA TEAM LAMPANG (รพ.แม่ทะ) — Shirt Size Survey Design System
-   Theme: Athletic Magenta Pink + Crisp White + MOPH Emerald Accent
+   Theme: Athletic MOPH Emerald Green + Crisp White
    ============================================================================ */
 
 :root {
-  --pink-50: #FFF0F5;
-  --pink-100: #FCE4EC;
-  --pink-200: #F8BBD0;
-  --pink-500: #E91E63;
-  --pink-600: #D81B60;
-  --pink-700: #AD1457;
-  --pink-800: #880E4F;
+  --pink-50: #ECFDF5;
+  --pink-100: #D1FAE5;
+  --pink-200: #A7F3D0;
+  --pink-500: #16A34A;
+  --pink-600: #15803D;
+  --pink-700: #166534;
+  --pink-800: #14532D;
 
   --green-50: #ECFDF5;
   --green-100: #D1FAE5;
@@ -36,14 +36,14 @@
   --slate-800: #1E293B;
   --slate-900: #0F172A;
 
-  --bg: #F8FAFC;
+  --bg: #F4F7F5;
   --surface: #FFFFFF;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-pink: 0 10px 26px -6px rgba(216, 27, 96, 0.35);
+  --shadow-pink: 0 10px 26px -6px rgba(21, 128, 61, 0.34);
 }
 
 *, *::before, *::after {
@@ -193,7 +193,7 @@ img {
    TOP HEADER & NAVIGATION
    ============================================================================ */
 .site-header {
-  background: linear-gradient(135deg, var(--pink-700) 0%, var(--pink-600) 48%, #EC407A 100%);
+  background: linear-gradient(135deg, #14532D 0%, #15803D 50%, #22C55E 100%);
   color: #FFFFFF;
   position: relative;
   overflow: hidden;
@@ -494,7 +494,7 @@ img {
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--pink-600), #F06292);
+  background: linear-gradient(90deg, var(--pink-600), #22C55E);
   border-radius: 999px;
   transition: width 0.5s ease;
 }
@@ -570,7 +570,7 @@ img {
 .input:focus, .select:focus, .textarea:focus {
   outline: none;
   border-color: var(--pink-500);
-  box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.12);
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.14);
 }
 
 .search-input-wrap {
@@ -660,7 +660,7 @@ img {
   margin-top: 14px;
   padding: 16px 18px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #FFF5F8 0%, #FFFFFF 100%);
+  background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%);
   border: 1.5px solid var(--pink-200);
   display: flex;
   align-items: flex-start;
@@ -727,14 +727,14 @@ img {
   user-select: none;
 }
 .size-card:hover {
-  border-color: var(--pink-300, #F48FB1);
+  border-color: #86EFAC;
   background: var(--pink-50);
   transform: translateY(-2px);
 }
 .size-card.selected {
   border-color: var(--pink-600);
-  background: linear-gradient(180deg, #FFF0F5 0%, #FCE4EC 100%);
-  box-shadow: 0 6px 18px -4px rgba(216, 27, 96, 0.32);
+  background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
+  box-shadow: 0 6px 18px -4px rgba(21, 128, 61, 0.32);
   transform: translateY(-2px);
 }
 .size-card.selected::after {
@@ -958,7 +958,7 @@ img {
 }
 .size-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--pink-600), #F06292);
+  background: linear-gradient(90deg, var(--pink-600), #22C55E);
   border-radius: 8px;
   transition: width 0.5s ease;
   min-width: 0;
@@ -1061,7 +1061,7 @@ table.data-table td {
   vertical-align: middle;
 }
 table.data-table tbody tr:hover {
-  background: #FFF9FB;
+  background: #F4FBF7;
 }
 table.data-table tbody tr:last-child td {
   border-bottom: none;
