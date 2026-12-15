@@ -533,6 +533,38 @@ img {
   font-size: 0.88rem;
 }
 
+.countdown-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-50);
+  border: 1px solid #FDE68A;
+  color: var(--amber-700);
+  font-size: 0.86rem;
+}
+.countdown-box.expired {
+  background: var(--red-50);
+  border-color: #FCA5A5;
+  color: #991B1B;
+}
+.countdown-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.countdown-timer {
+  font-family: 'Prompt', monospace;
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-top: 4px;
+  color: var(--slate-900);
+}
+.countdown-box.expired .countdown-timer {
+  color: #991B1B;
+}
+
 /* Closed Alert */
 .closed-alert {
   background: var(--red-50);

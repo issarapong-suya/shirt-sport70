@@ -34,5 +34,9 @@ window.APP_CONFIG = {
   // ชื่อหน่วยงาน/ทีม (แสดงในส่วนหัวและไฟล์ Export)
   TEAM_NAME: "MAE THA TEAM LAMPANG",
   HOSPITAL_NAME: "โรงพยาบาลแม่ทะ จ.ลำปาง",
-  EVENT_NAME: "HEALTH SPORTS DAY"
+  EVENT_NAME: "HEALTH SPORTS DAY",
+
+  // กำหนดวัน-เวลาปิดรับอัตโนมัติ (เวลาประเทศไทย GMT+07:00) — รูปแบบ YYYY-MM-DD HH:mm:ss
+  // 18 ธันวาคม 2569 เวลา 23:59 น. (เปิดรับถึง 23:59:59 และปิดรับอัตโนมัติตั้งแต่ 00:00:00 ของวันที่ 19 ธ.ค. 2569)
+  DEFAULT_AUTO_CLOSE_AT: "2026-12-18 23:59:59"
 };

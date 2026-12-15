@@ -120,6 +120,14 @@
             </div>
           </div>
 
+          <div id="countdown-box" class="countdown-box" style="display:none;">
+            <div class="countdown-header">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span id="countdown-label">ปิดรับอัตโนมัติ: 18 ธ.ค. 2569 เวลา 23:59 น.</span>
+            </div>
+            <div id="countdown-timer" class="countdown-timer">กำลังคำนวณเวลา...</div>
+          </div>
+
           <div id="deadline-note" class="deadline-note">
             กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ
           </div>
@@ -410,8 +418,9 @@
 
           <div class="form-row-2" style="margin-top:14px;">
             <div class="field-group">
-              <label class="field-label" for="cfg-title">ชื่อหัวข้อแบบสำรวจ</label>
-              <input type="text" id="cfg-title" class="input" />
+              <label class="field-label" for="cfg-auto-close">วัน-เวลาปิดรับอัตโนมัติ (เวลาไทย GMT+7)</label>
+              <input type="datetime-local" id="cfg-auto-close" class="input" />
+              <div class="field-hint">ระบบจะปิดรับอัตโนมัติทันทีหลังเวลาที่กำหนด (เว้นว่างหากไม่ต้องการปิดอัตโนมัติ)</div>
             </div>
             <div class="field-group">
               <label class="field-label" for="cfg-new-password">เปลี่ยนรหัสผ่านแอดมิน (เว้นว่างหากไม่เปลี่ยน)</label>
@@ -421,13 +430,18 @@
 
           <div class="form-row-2">
             <div class="field-group">
+              <label class="field-label" for="cfg-title">ชื่อหัวข้อแบบสำรวจ</label>
+              <input type="text" id="cfg-title" class="input" />
+            </div>
+            <div class="field-group">
               <label class="field-label" for="cfg-deadline">ข้อความแจ้งเตือน / กำหนดส่ง</label>
               <input type="text" id="cfg-deadline" class="input" />
             </div>
-            <div class="field-group">
-              <label class="field-label" for="cfg-closed-msg">ข้อความเมื่อปิดรับแบบสำรวจ</label>
-              <input type="text" id="cfg-closed-msg" class="input" />
-            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cfg-closed-msg">ข้อความเมื่อปิดรับแบบสำรวจ</label>
+            <input type="text" id="cfg-closed-msg" class="input" />
           </div>
 
           <button type="button" id="btn-save-config" class="btn btn-primary">

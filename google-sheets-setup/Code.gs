@@ -94,6 +94,7 @@ function setupSheets() {
     var configRows = [
       ['Key', 'Value', 'คำอธิบาย'],
       ['FORM_OPEN', 'TRUE', 'TRUE = เปิดรับแบบสำรวจ, FALSE = ปิดรับชั่วคราว'],
+      ['AUTO_CLOSE_AT', '2026-12-18 23:59:59', 'วัน-เวลาปิดรับอัตโนมัติ (เวลาไทย GMT+7 รูปแบบ YYYY-MM-DD HH:mm:ss, เว้นว่างหากไม่กำหนด)'],
       ['ALLOW_SELF_EDIT', 'TRUE', 'TRUE = อนุญาตให้เจ้าหน้าที่กลับมาแก้ไขไซส์ได้'],
       ['ADMIN_PASSWORD', 'maetha2026', 'รหัสผ่านแอดมิน (แนะนำให้เปลี่ยนเป็นรหัสของคุณเอง)'],
       ['SURVEY_TITLE', 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG', 'ชื่อหัวข้อแบบสำรวจ'],
@@ -229,11 +230,14 @@ function handleSubmit(body) {
 
   try {
     var cfg = getConfigMap();
-    if (!toBool(cfg.FORM_OPEN, true)) {
+    if (!isEffectivelyOpen(cfg)) {
+      var autoClosed = isAutoClosed(cfg);
       return {
         ok: false,
         code: 'FORM_CLOSED',
-        error: cfg.CLOSED_MESSAGE || 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว'
+        error: autoClosed
+          ? 'หมดเวลาการสำรวจแล้ว ระบบปิดรับอัตโนมัติตามกำหนด (' + cfg.AUTO_CLOSE_AT + ' น.)'
+          : (cfg.CLOSED_MESSAGE || 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว')
       };
     }
 
@@ -428,6 +432,7 @@ function handleAdminUpdateConfig(body) {
     var updates = {};
     if (typeof body.formOpen === 'boolean') updates.FORM_OPEN = body.formOpen ? 'TRUE' : 'FALSE';
     if (typeof body.allowSelfEdit === 'boolean') updates.ALLOW_SELF_EDIT = body.allowSelfEdit ? 'TRUE' : 'FALSE';
+    if (typeof body.autoCloseAt === 'string') updates.AUTO_CLOSE_AT = body.autoCloseAt.trim();
     if (typeof body.surveyTitle === 'string' && body.surveyTitle.trim()) updates.SURVEY_TITLE = body.surveyTitle.trim();
     if (typeof body.surveySubtitle === 'string') updates.SURVEY_SUBTITLE = body.surveySubtitle.trim();
     if (typeof body.deadlineText === 'string') updates.DEADLINE_TEXT = body.deadlineText.trim();
@@ -560,6 +565,7 @@ function getConfigMap() {
   var sheet = ss.getSheetByName(SHEET_CONFIG);
   var cfg = {
     FORM_OPEN: 'TRUE',
+    AUTO_CLOSE_AT: '2026-12-18 23:59:59',
     ALLOW_SELF_EDIT: 'TRUE',
     ADMIN_PASSWORD: 'maetha2026',
     SURVEY_TITLE: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
@@ -574,14 +580,44 @@ function getConfigMap() {
   var values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
   values.forEach(function(r) {
     var k = String(r[0] || '').trim();
-    if (k) cfg[k] = String(r[1] === undefined || r[1] === null ? '' : r[1]).trim();
+    if (!k) return;
+    if (k === 'AUTO_CLOSE_AT' && Object.prototype.toString.call(r[1]) === '[object Date]') {
+      cfg[k] = formatCellDate(r[1]);
+    } else {
+      cfg[k] = String(r[1] === undefined || r[1] === null ? '' : r[1]).trim();
+    }
   });
   return cfg;
 }
 
+function parseAutoCloseMs(str) {
+  var s = String(str || '').trim();
+  if (!s) return null;
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return null;
+  var iso = m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + (m[6] || '59') + '+07:00';
+  var ms = Date.parse(iso);
+  return isNaN(ms) ? null : ms;
+}
+
+function isAutoClosed(cfg) {
+  var closeMs = parseAutoCloseMs(cfg.AUTO_CLOSE_AT);
+  if (closeMs === null) return false;
+  return new Date().getTime() > closeMs;
+}
+
+function isEffectivelyOpen(cfg) {
+  return toBool(cfg.FORM_OPEN, true) && !isAutoClosed(cfg);
+}
+
 function getPublicConfig(cfg) {
+  var manualOpen = toBool(cfg.FORM_OPEN, true);
+  var autoClosed = isAutoClosed(cfg);
   return {
-    formOpen: toBool(cfg.FORM_OPEN, true),
+    formOpen: manualOpen && !autoClosed,
+    manualFormOpen: manualOpen,
+    autoCloseAt: cfg.AUTO_CLOSE_AT || '',
+    isAutoClosed: autoClosed,
     allowSelfEdit: toBool(cfg.ALLOW_SELF_EDIT, true),
     surveyTitle: cfg.SURVEY_TITLE,
     surveySubtitle: cfg.SURVEY_SUBTITLE,
@@ -604,13 +640,17 @@ function saveConfigUpdates(updates) {
     var found = false;
     for (var i = 0; i < values.length; i++) {
       if (String(values[i][0]).trim() === key) {
-        sheet.getRange(i + 2, 2).setValue(updates[key]);
+        var cell = sheet.getRange(i + 2, 2);
+        if (key === 'AUTO_CLOSE_AT') cell.setNumberFormat('@');
+        cell.setValue(updates[key]);
         found = true;
         break;
       }
     }
     if (!found) {
-      sheet.appendRow([key, updates[key], '']);
+      var newRow = sheet.getLastRow() + 1;
+      if (key === 'AUTO_CLOSE_AT') sheet.getRange(newRow, 2).setNumberFormat('@');
+      sheet.getRange(newRow, 1, 1, 3).setValues([[key, updates[key], '']]);
     }
   });
 }

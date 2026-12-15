@@ -28,6 +28,8 @@
     activeTab: 'survey',
     config: {
       formOpen: true,
+      manualFormOpen: true,
+      autoCloseAt: CONFIG.DEFAULT_AUTO_CLOSE_AT || '2026-12-18 23:59:59',
       allowSelfEdit: true,
       surveyTitle: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
       surveySubtitle: 'โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY',
@@ -67,6 +69,7 @@
     const seed = {
       config: {
         formOpen: true,
+        autoCloseAt: CONFIG.DEFAULT_AUTO_CLOSE_AT || '2026-12-18 23:59:59',
         allowSelfEdit: true,
         adminPassword: 'maetha2026',
         surveyTitle: 'สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG',
@@ -145,6 +148,8 @@
         });
         const pubCfg = {
           formOpen: db.config.formOpen,
+          manualFormOpen: db.config.formOpen,
+          autoCloseAt: db.config.autoCloseAt !== undefined ? db.config.autoCloseAt : (CONFIG.DEFAULT_AUTO_CLOSE_AT || ''),
           allowSelfEdit: db.config.allowSelfEdit,
           surveyTitle: db.config.surveyTitle,
           surveySubtitle: db.config.surveySubtitle,
@@ -245,6 +250,7 @@
           if (String(payload.password || '') !== db.config.adminPassword) return resolve({ ok: false, error: 'รหัสผ่านไม่ถูกต้อง' });
           if (typeof payload.formOpen === 'boolean') db.config.formOpen = payload.formOpen;
           if (typeof payload.allowSelfEdit === 'boolean') db.config.allowSelfEdit = payload.allowSelfEdit;
+          if (typeof payload.autoCloseAt === 'string') db.config.autoCloseAt = payload.autoCloseAt.trim();
           if (payload.surveyTitle) db.config.surveyTitle = payload.surveyTitle;
           if (typeof payload.deadlineText === 'string') db.config.deadlineText = payload.deadlineText;
           if (typeof payload.closedMessage === 'string') db.config.closedMessage = payload.closedMessage;
@@ -256,6 +262,8 @@
             message: 'บันทึกการตั้งค่าระบบเรียบร้อยแล้ว',
             config: {
               formOpen: db.config.formOpen,
+              manualFormOpen: db.config.formOpen,
+              autoCloseAt: db.config.autoCloseAt || '',
               allowSelfEdit: db.config.allowSelfEdit,
               surveyTitle: db.config.surveyTitle,
               surveySubtitle: db.config.surveySubtitle,
@@ -336,6 +344,101 @@
     return s;
   }
 
+  const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+  function parseAutoCloseMs(str) {
+    const s = String(str || '').trim();
+    if (!s) return null;
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return null;
+    const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || '59'}+07:00`;
+    const ms = Date.parse(iso);
+    return Number.isNaN(ms) ? null : ms;
+  }
+
+  function formatThaiDeadlineShort(str) {
+    const m = String(str || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return str || '';
+    const day = Number(m[3]);
+    const month = THAI_MONTHS_SHORT[Number(m[2]) - 1] || m[2];
+    const yearBE = Number(m[1]) + 543;
+    return `${day} ${month} ${yearBE} เวลา ${m[4]}:${m[5]} น.`;
+  }
+
+  function isDeadlinePassed() {
+    const ms = parseAutoCloseMs(state.config.autoCloseAt);
+    return ms !== null && Date.now() > ms;
+  }
+
+  function isFormEffectivelyOpen() {
+    const manualOpen = state.config.manualFormOpen !== undefined ? Boolean(state.config.manualFormOpen) : Boolean(state.config.formOpen);
+    return manualOpen && !isDeadlinePassed();
+  }
+
+  function toDatetimeLocalValue(str) {
+    const m = String(str || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}` : '';
+  }
+
+  function fromDatetimeLocalValue(val) {
+    const m = String(val || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:59` : '';
+  }
+
+  let countdownInterval = null;
+  let lastEffectiveOpen = null;
+
+  function updateCountdownUI() {
+    const box = $('countdown-box');
+    const labelEl = $('countdown-label');
+    const timerEl = $('countdown-timer');
+    if (!box || !labelEl || !timerEl) return;
+
+    const closeStr = state.config.autoCloseAt || '';
+    const closeMs = parseAutoCloseMs(closeStr);
+    if (closeMs === null) {
+      box.style.display = 'none';
+      return;
+    }
+
+    box.style.display = 'block';
+    const prettyDate = formatThaiDeadlineShort(closeStr);
+    const diff = closeMs - Date.now();
+
+    if (diff <= 0) {
+      box.classList.add('expired');
+      labelEl.textContent = `ปิดรับอัตโนมัติแล้ว (${prettyDate})`;
+      timerEl.textContent = 'หมดเวลาส่งแบบสำรวจ';
+    } else {
+      box.classList.remove('expired');
+      labelEl.textContent = `ปิดรับอัตโนมัติ: ${prettyDate}`;
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const parts = [];
+      if (days > 0) parts.push(`${days} วัน`);
+      parts.push(`${String(hrs).padStart(2, '0')} ชม.`);
+      parts.push(`${String(mins).padStart(2, '0')} นาที`);
+      parts.push(`${String(secs).padStart(2, '0')} วินาที`);
+      timerEl.textContent = `เหลือเวลาอีก ${parts.join(' ')}`;
+    }
+
+    const nowOpen = isFormEffectivelyOpen();
+    if (lastEffectiveOpen !== null && lastEffectiveOpen !== nowOpen) {
+      applyHeaderAndConfig();
+      if (state.selectedStaffId) selectStaff(state.selectedStaffId, false);
+    }
+    lastEffectiveOpen = nowOpen;
+  }
+
+  function startCountdownLoop() {
+    if (countdownInterval) clearInterval(countdownInterval);
+    updateCountdownUI();
+    countdownInterval = setInterval(updateCountdownUI, 1000);
+  }
+
   let toastTimer = null;
   function showToast(msg, type = 'info') {
     const el = $('toast');
@@ -365,12 +468,19 @@
       const data = await apiGet('init');
       if (!data.ok) throw new Error(data.error || 'ไม่สามารถโหลดข้อมูลได้');
 
-      state.config = data.config || state.config;
+      const incomingCfg = data.config || {};
+      state.config = {
+        ...state.config,
+        ...incomingCfg,
+        manualFormOpen: incomingCfg.manualFormOpen !== undefined ? Boolean(incomingCfg.manualFormOpen) : Boolean(incomingCfg.formOpen),
+        autoCloseAt: incomingCfg.autoCloseAt !== undefined ? incomingCfg.autoCloseAt : (CONFIG.DEFAULT_AUTO_CLOSE_AT || '')
+      };
       state.staff = data.staff || [];
       state.stats = data.stats || computeStats(state.staff);
 
       $('global-loading').style.display = 'none';
       applyHeaderAndConfig();
+      startCountdownLoop();
       populateDepartmentDropdowns();
       renderSurveyStaffList();
       if (state.selectedStaffId) {
@@ -402,16 +512,22 @@
     const pill = $('form-status-pill');
     const statusText = $('form-status-text');
     const closedAlert = $('closed-alert');
-    if (c.formOpen) {
+    const effectiveOpen = isFormEffectivelyOpen();
+    lastEffectiveOpen = effectiveOpen;
+    if (effectiveOpen) {
       pill.classList.remove('closed');
       statusText.textContent = 'กำลังเปิดรับแบบสำรวจ';
       closedAlert.style.display = 'none';
     } else {
       pill.classList.add('closed');
       statusText.textContent = 'ปิดรับแบบสำรวจแล้ว';
-      $('closed-alert-text').textContent = c.closedMessage || 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว';
+      const autoClosedMsg = isDeadlinePassed()
+        ? `หมดเวลาการสำรวจแล้ว ระบบปิดรับอัตโนมัติตามกำหนด (${formatThaiDeadlineShort(c.autoCloseAt)})`
+        : (c.closedMessage || 'ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว');
+      $('closed-alert-text').textContent = autoClosedMsg;
       closedAlert.style.display = 'flex';
     }
+    updateCountdownUI();
 
     const st = state.stats || { total: 0, responded: 0, pending: 0, percent: 0 };
     $('mini-progress-text').textContent = `${st.responded} / ${st.total} คน`;
@@ -565,9 +681,10 @@
       submitText.textContent = 'ยืนยันการเลือกไซส์เสื้อ';
     }
 
-    const canSubmit = state.config.formOpen && (!person.hasResponded || state.config.allowSelfEdit);
+    const effectiveOpen = isFormEffectivelyOpen();
+    const canSubmit = effectiveOpen && (!person.hasResponded || state.config.allowSelfEdit);
     submitBtn.disabled = !canSubmit;
-    if (!state.config.formOpen) {
+    if (!effectiveOpen) {
       submitText.textContent = 'ปิดรับแบบสำรวจแล้ว';
     } else if (person.hasResponded && !state.config.allowSelfEdit) {
       submitText.textContent = 'ปิดการแก้ไขด้วยตนเองแล้ว (ติดต่อแอดมิน)';
@@ -592,6 +709,11 @@
 
   function handleSurveySubmit(e) {
     e.preventDefault();
+    if (!isFormEffectivelyOpen()) {
+      applyHeaderAndConfig();
+      showToast('หมดเวลาการสำรวจแล้ว ระบบปิดรับอัตโนมัติ', 'error');
+      return;
+    }
     if (!state.selectedStaffId) {
       showToast('กรุณาเลือกรายชื่อของท่านก่อน', 'error');
       return;
@@ -624,6 +746,11 @@
 
   async function executeSurveySubmit() {
     closeModal('modal-confirm-edit');
+    if (!isFormEffectivelyOpen()) {
+      applyHeaderAndConfig();
+      showToast('หมดเวลาการสำรวจแล้ว ระบบปิดรับอัตโนมัติ', 'error');
+      return;
+    }
 
     const btn = $('btn-submit-survey');
     const prevText = $('btn-submit-text').textContent;
@@ -940,7 +1067,13 @@
       state.adminAuthenticated = true;
       state.adminStaff = res.staff || [];
       state.adminLogs = res.logs || [];
-      state.config = res.config || state.config;
+      const incomingCfg = res.config || {};
+      state.config = {
+        ...state.config,
+        ...incomingCfg,
+        manualFormOpen: incomingCfg.manualFormOpen !== undefined ? Boolean(incomingCfg.manualFormOpen) : Boolean(incomingCfg.formOpen),
+        autoCloseAt: incomingCfg.autoCloseAt !== undefined ? incomingCfg.autoCloseAt : state.config.autoCloseAt
+      };
       state.stats = res.stats || state.stats;
 
       $('admin-login-card').style.display = 'none';
@@ -970,8 +1103,9 @@
 
   function syncAdminConfigForm() {
     const c = state.config;
-    $('cfg-form-open').checked = Boolean(c.formOpen);
+    $('cfg-form-open').checked = c.manualFormOpen !== undefined ? Boolean(c.manualFormOpen) : Boolean(c.formOpen);
     $('cfg-allow-edit').checked = Boolean(c.allowSelfEdit);
+    if ($('cfg-auto-close')) $('cfg-auto-close').value = toDatetimeLocalValue(c.autoCloseAt);
     $('cfg-title').value = c.surveyTitle || '';
     $('cfg-deadline').value = c.deadlineText || '';
     $('cfg-closed-msg').value = c.closedMessage || '';
@@ -992,10 +1126,12 @@
     }
 
     try {
+      const autoCloseStr = $('cfg-auto-close') ? fromDatetimeLocalValue($('cfg-auto-close').value) : state.config.autoCloseAt;
       const res = await apiPost('adminUpdateConfig', {
         password: state.adminPassword,
         formOpen: $('cfg-form-open').checked,
         allowSelfEdit: $('cfg-allow-edit').checked,
+        autoCloseAt: autoCloseStr,
         surveyTitle: $('cfg-title').value.trim(),
         deadlineText: $('cfg-deadline').value.trim(),
         closedMessage: $('cfg-closed-msg').value.trim(),
@@ -1008,7 +1144,13 @@
       }
 
       if (newPwd) state.adminPassword = newPwd;
-      state.config = res.config || state.config;
+      const incomingCfg = res.config || {};
+      state.config = {
+        ...state.config,
+        ...incomingCfg,
+        manualFormOpen: incomingCfg.manualFormOpen !== undefined ? Boolean(incomingCfg.manualFormOpen) : Boolean(incomingCfg.formOpen),
+        autoCloseAt: incomingCfg.autoCloseAt !== undefined ? incomingCfg.autoCloseAt : autoCloseStr
+      };
       state.adminLogs = res.logs || state.adminLogs;
       applyHeaderAndConfig();
       syncAdminConfigForm();
