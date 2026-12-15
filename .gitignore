@@ -1,0 +1,5 @@
+# ป้องกันไม่ให้ไฟล์รายชื่อที่มีอีเมล/เลขบัตร ปชช. หลุดขึ้น Public GitHub Repository
+google-sheets-setup/*.csv
+google-sheets-setup/*.xlsx
+.DS_Store
+Thumbs.db

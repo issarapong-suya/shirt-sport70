@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สำรวจไซส์เสื้อกีฬา — MAE THA TEAM LAMPANG (รพ.แม่ทะ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- SheetJS สำหรับ Export ไฟล์ Excel (.xlsx) จริงหลายชีต -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <!-- แถบแจ้งเตือน Demo Mode (ซ่อนอัตโนมัติเมื่อเชื่อมต่อ Google Sheets แล้ว) -->
+  <div id="demo-banner" class="demo-banner" style="display:none;">
+    <svg class="icon icon-sm" style="color:#FDE047;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    <span><strong>โหมดทดลองใช้งาน (Demo Mode)</strong> — แสดงรายชื่อตัวอย่าง 12 คน (รหัสแอดมิน: <code>maetha2026</code>) | ใส่ลิงก์ Google Sheets ใน <code>js/config.js</code> เพื่อใช้รายชื่อจริง 170 คน</span>
+    <button type="button" class="btn-mini" id="btn-reset-demo">รีเซ็ตข้อมูลทดลอง</button>
+  </div>
+
+  <!-- ส่วนหัวเว็บไซต์ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+          </div>
+          <div class="brand-text">
+            <h1 id="header-title">สำรวจไซส์เสื้อกีฬา MAE THA TEAM LAMPANG</h1>
+            <p id="header-subtitle">โรงพยาบาลแม่ทะ จ.ลำปาง — HEALTH SPORTS DAY</p>
+          </div>
+        </div>
+        <div class="header-status-group">
+          <div id="form-status-pill" class="status-pill">
+            <span class="status-dot"></span>
+            <span id="form-status-text">กำลังโหลด...</span>
+          </div>
+          <button type="button" id="btn-refresh" class="btn-refresh" title="อัปเดตข้อมูลล่าสุด">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            รีเฟรช
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- เมนูนำทาง 3 แท็บ -->
+  <nav class="nav-wrap" aria-label="เมนูหลัก">
+    <div class="nav-tabs">
+      <button type="button" class="nav-tab active" data-tab="survey">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>เลือกไซส์เสื้อ</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="dashboard">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>สรุปยอด &amp; เช็กรายชื่อ</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="admin">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>ผู้ดูแลระบบ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="main-container">
+    <!-- สถานะโหลดเริ่มต้น -->
+    <div id="global-loading" class="card loading-state">
+      <div class="spinner"></div>
+      <div class="font-heading" style="font-weight:600; color:var(--slate-700);">กำลังดึงข้อมูลรายชื่อจาก Cloud...</div>
+      <div style="font-size:0.86rem; margin-top:4px;">รอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล Google Sheets</div>
+    </div>
+
+    <!-- ==================================================================
+         TAB 1: ฟอร์มเลือกไซส์เสื้อ (2 ขั้นตอน สะดวก รวดเร็ว)
+         ================================================================== -->
+    <section id="tab-survey" class="tab-panel">
+      <div id="closed-alert" class="closed-alert" style="display:none;">
+        <svg class="icon icon-lg icon-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="closed-alert-text">ขณะนี้ปิดรับการสำรวจไซส์เสื้อแล้ว</span>
+      </div>
+
+      <div class="survey-grid">
+        <!-- คอลัมน์ซ้าย: ภาพตัวอย่างแบบเสื้อ & ตารางไซส์ -->
+        <aside class="card showcase-card">
+          <div class="card-header" style="margin-bottom:12px;">
+            <h2 class="card-title" style="font-size:1.05rem;">แบบเสื้อตัวอย่าง (รพ.แม่ทะ)</h2>
+            <span class="badge badge-pink">1 คน / 1 ตัว</span>
+          </div>
+
+          <div class="shirt-preview-box" id="open-shirt-lightbox" role="button" tabindex="0" title="คลิกเพื่อดูภาพขนาดใหญ่">
+            <span class="sample-tag">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              ภาพตัวอย่าง
+            </span>
+            <img src="assets/shirt-mockup.jpg" alt="ภาพตัวอย่างแบบเสื้อกีฬา MAE THA TEAM LAMPANG" />
+            <span class="zoom-hint">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+              คลิกขยายภาพ
+            </span>
+          </div>
+          <p class="sample-caption">* รูปภาพเสื้อเป็นเพียงแบบตัวอย่างเท่านั้น (เสื้อจริงเป็นของ รพ.แม่ทะ)</p>
+
+          <button type="button" class="size-chart-thumb" id="open-size-modal">
+            <span style="display:inline-flex; align-items:center; gap:8px;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+              ดูตารางเทียบไซส์เสื้อ (SS – 4XL)
+            </span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+
+          <div class="mini-progress-box">
+            <div class="mini-progress-row">
+              <span>ความคืบหน้าการสำรวจ</span>
+              <span id="mini-progress-text" style="color:var(--pink-700);">0 / 0 คน</span>
+            </div>
+            <div class="progress-track">
+              <div id="mini-progress-bar" class="progress-fill" style="width:0%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--slate-500); margin-top:6px;">
+              <span id="mini-progress-pct">0%</span>
+              <span id="mini-pending-text">รอส่งข้อมูล 0 คน</span>
+            </div>
+          </div>
+
+          <div id="deadline-note" class="deadline-note">
+            กรุณาตรวจสอบตารางไซส์ให้รอบคอบ สามารถกลับมาแก้ไขได้ก่อนปิดรับ (ภาพเสื้อเป็นเพียงแบบตัวอย่าง)
+          </div>
+        </aside>
+
+        <!-- คอลัมน์ขวา: ขั้นตอนการเลือกไซส์ -->
+        <div>
+          <!-- STEP 1: ค้นหาและเลือกรายชื่อ -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="step-badge">1</span>
+                <span>ค้นหาและเลือกรายชื่อของท่าน</span>
+              </h2>
+              <span id="staff-count-hint" class="badge badge-slate">ทั้งหมด 0 คน</span>
+            </div>
+
+            <div class="search-controls">
+              <select id="survey-dept-filter" class="select" aria-label="กรองตามหน่วยงาน">
+                <option value="">ทุกหน่วยงาน</option>
+              </select>
+              <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input
+                  type="text"
+                  id="survey-search-input"
+                  class="input"
+                  placeholder="พิมพ์ชื่อ, นามสกุล หรือตำแหน่ง..."
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div id="staff-results-list" class="staff-results-list" role="listbox" aria-label="ผลการค้นหารายชื่อ"></div>
+
+            <!-- การ์ดแสดงชื่อที่เลือกแล้ว -->
+            <div id="selected-profile-wrap" style="display:none;">
+              <div class="selected-profile">
+                <div class="selected-profile-info">
+                  <div style="font-size:0.78rem; font-weight:700; color:var(--pink-600); text-transform:uppercase; letter-spacing:0.04em;">รายชื่อที่เลือก</div>
+                  <h3 id="sel-fullname">-</h3>
+                  <div id="sel-meta" class="selected-profile-meta">-</div>
+                </div>
+                <button type="button" id="btn-change-person" class="btn-change-person">เปลี่ยนชื่อ</button>
+              </div>
+
+              <div id="existing-status-banner" class="existing-status-banner" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <svg class="icon icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                  <strong>ท่านเคยบันทึกไซส์เสื้อไว้แล้ว:</strong>
+                  ไซส์ <span id="existing-size-label" class="badge badge-pink" style="font-size:0.9rem;">-</span>
+                  <span id="existing-updated-label" style="font-size:0.82rem; color:#047857;"></span>
+                </div>
+                <span style="font-size:0.82rem; font-weight:600;">หากต้องการเปลี่ยนไซส์ เลือกไซส์ใหม่ด้านล่างแล้วกดยืนยันได้เลย</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: เลือกไซส์เสื้อ + ปุ่มยืนยัน -->
+          <form id="survey-form" class="card" style="display:none;">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="step-badge">2</span>
+                <span>เลือกไซส์เสื้อ (หน่วย: นิ้ว)</span>
+              </h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-inline-size-chart">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/></svg>
+                ตารางไซส์
+              </button>
+            </div>
+
+            <div id="size-grid" class="size-grid" role="radiogroup" aria-label="เลือกไซส์เสื้อ"></div>
+
+            <div style="margin-top:22px;">
+              <button type="submit" id="btn-submit-survey" class="btn btn-primary btn-block">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <span id="btn-submit-text">ยืนยันการเลือกไซส์เสื้อ</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 2: Dashboard สรุปยอด & เช็กรายชื่อ
+         ================================================================== -->
+    <section id="tab-dashboard" class="tab-panel">
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">เจ้าหน้าที่ทั้งหมด</div>
+          <div id="kpi-total" class="kpi-value">0</div>
+          <div class="kpi-sub">รายชื่อตามฐานข้อมูล รพ.แม่ทะ</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">ส่งข้อมูลแล้ว</div>
+          <div id="kpi-responded" class="kpi-value">0</div>
+          <div id="kpi-percent" class="kpi-sub">0% ของทั้งหมด</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">ยังไม่ส่งข้อมูล</div>
+          <div id="kpi-pending" class="kpi-value">0</div>
+          <div class="kpi-sub">รอการยืนยันไซส์</div>
+        </div>
+        <div class="kpi-card pink">
+          <div class="kpi-label">ไซส์ยอดนิยม</div>
+          <div id="kpi-top-size" class="kpi-value">-</div>
+          <div id="kpi-top-size-count" class="kpi-sub">0 ตัว</div>
+        </div>
+      </div>
+
+      <!-- กราฟไซส์ + ความคืบหน้าตามหน่วยงาน -->
+      <div class="dash-2col">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <span>สรุปจำนวนเสื้อแยกตามไซส์</span>
+            </h2>
+            <span id="dash-total-shirts" class="badge badge-pink">รวม 0 ตัว</span>
+          </div>
+          <div id="size-bars-container"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+              <span>ความคืบหน้าแยกตามหน่วยงาน</span>
+            </h2>
+            <div class="filter-pills">
+              <button type="button" class="filter-pill active" data-group-mode="dept">หน่วยงาน</button>
+              <button type="button" class="filter-pill" data-group-mode="mission">กลุ่มภารกิจ</button>
+            </div>
+          </div>
+          <div style="font-size:0.8rem; color:var(--slate-500); margin:-10px 0 10px;">คลิกที่ชื่อหน่วยงานเพื่อกรองรายชื่อด้านล่าง</div>
+          <div id="dept-progress-list" class="dept-list"></div>
+        </div>
+      </div>
+
+      <!-- ตารางตรวจสอบรายชื่อ -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            <span>ตรวจสอบสถานะรายชื่อเจ้าหน้าที่</span>
+          </h2>
+          <span id="dash-list-count" class="badge badge-slate">แสดง 0 รายการ</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" id="dash-status-pills">
+            <button type="button" class="filter-pill active" data-status="all">ทั้งหมด</button>
+            <button type="button" class="filter-pill" data-status="pending">ยังไม่ตอบ</button>
+            <button type="button" class="filter-pill" data-status="done">ตอบแล้ว</button>
+          </div>
+          <select id="dash-dept-filter" class="select" style="max-width:250px;">
+            <option value="">ทุกหน่วยงาน</option>
+          </select>
+          <input type="text" id="dash-search" class="input" style="max-width:260px;" placeholder="ค้นหาชื่อ / ตำแหน่ง..." />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:60px;">ลำดับ</th>
+                <th>ชื่อ - นามสกุล</th>
+                <th>ตำแหน่ง</th>
+                <th>หน่วยงาน</th>
+                <th>สถานะ / ไซส์</th>
+                <th>อัปเดตล่าสุด</th>
+              </tr>
+            </thead>
+            <tbody id="dash-staff-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 3: ผู้ดูแลระบบ (Admin Panel)
+         ================================================================== -->
+    <section id="tab-admin" class="tab-panel">
+      <!-- หน้าล็อกอิน Admin -->
+      <div id="admin-login-card" class="card admin-login-box">
+        <div class="admin-icon-circle" aria-hidden="true">
+          <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 class="font-heading" style="margin:0 0 6px;">เข้าสู่ระบบผู้ดูแล (Admin)</h2>
+        <p style="margin:0 0 18px; color:var(--slate-500); font-size:0.92rem;">
+          สำหรับเปิด-ปิดรับแบบสำรวจ, แก้ไขข้อมูลเจ้าหน้าที่ และส่งออกไฟล์ Excel สรุปยอดสั่งผลิต
+        </p>
+        <form id="admin-login-form">
+          <div class="field-group" style="text-align:left;">
+            <label class="field-label" for="admin-password-input">รหัสผ่านผู้ดูแลระบบ</label>
+            <input type="password" id="admin-password-input" class="input" placeholder="กรอกรหัสผ่านแอดมิน..." required />
+          </div>
+          <button type="submit" id="btn-admin-login" class="btn btn-primary btn-block">เข้าสู่ระบบแอดมิน</button>
+        </form>
+      </div>
+
+      <!-- เนื้อหา Admin หลังล็อกอิน -->
+      <div id="admin-workspace" style="display:none;">
+        <!-- แถบเครื่องมือ Export & ออกจากระบบ -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:14px;">
+            <div>
+              <h2 class="card-title">
+                <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>แผงควบคุมผู้ดูแลระบบ</span>
+              </h2>
+              <div style="font-size:0.86rem; color:var(--slate-500); margin-top:2px;">ส่งออกรายงานสรุปยอดเพื่อส่งร้านผลิตเสื้อ หรือจัดการรายชื่อเจ้าหน้าที่ รพ.แม่ทะ</div>
+            </div>
+            <button type="button" id="btn-admin-logout" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              ออกจากระบบ
+            </button>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="btn-export-xlsx" class="btn btn-success">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+              ส่งออก Excel (.xlsx) ครบ 4 ชีต
+            </button>
+            <button type="button" id="btn-export-csv" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              ส่งออก CSV (ภาษาไทย UTF-8)
+            </button>
+            <button type="button" id="btn-print-summary" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              พิมพ์สรุปยอด
+            </button>
+          </div>
+        </div>
+
+        <!-- ตั้งค่าระบบ (เปิด-ปิดฟอร์ม / อนุญาตแก้ไข) -->
+        <div id="admin-settings-card" class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>
+              <span>ตั้งค่าการรับแบบสำรวจ</span>
+            </h2>
+          </div>
+
+          <div class="switch-row">
+            <div>
+              <div class="switch-row-title">เปิดรับแบบสำรวจไซส์เสื้อ</div>
+              <div class="switch-row-desc">หากปิด ระบบจะไม่อนุญาตให้เจ้าหน้าที่ส่งหรือแก้ไขข้อมูลเพิ่ม</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="cfg-form-open" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div>
+              <div class="switch-row-title">อนุญาตให้เจ้าหน้าที่กลับมาแก้ไขไซส์เองได้</div>
+              <div class="switch-row-desc">ระบบจะขึ้นหน้าต่างแจ้งเตือนให้กดยืนยันทุกครั้งก่อนบันทึกการแก้ไข</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="cfg-allow-edit" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="form-row-2" style="margin-top:14px;">
+            <div class="field-group">
+              <label class="field-label" for="cfg-title">ชื่อหัวข้อแบบสำรวจ</label>
+              <input type="text" id="cfg-title" class="input" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-new-password">เปลี่ยนรหัสผ่านแอดมิน (เว้นว่างหากไม่เปลี่ยน)</label>
+              <input type="password" id="cfg-new-password" class="input" placeholder="รหัสผ่านใหม่อย่างน้อย 4 ตัวอักษร" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label class="field-label" for="cfg-deadline">ข้อความแจ้งเตือน / กำหนดส่ง</label>
+              <input type="text" id="cfg-deadline" class="input" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-closed-msg">ข้อความเมื่อปิดรับแบบสำรวจ</label>
+              <input type="text" id="cfg-closed-msg" class="input" />
+            </div>
+          </div>
+
+          <button type="button" id="btn-save-config" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            บันทึกการตั้งค่าระบบ
+          </button>
+        </div>
+
+        <!-- ตารางจัดการรายชื่อสำหรับ Admin -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>จัดการรายชื่อเจ้าหน้าที่</span>
+            </h2>
+            <span id="admin-list-count" class="badge badge-slate">0 รายการ</span>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-pills" id="admin-status-pills">
+              <button type="button" class="filter-pill active" data-status="all">ทั้งหมด</button>
+              <button type="button" class="filter-pill" data-status="pending">ยังไม่ตอบ</button>
+              <button type="button" class="filter-pill" data-status="done">ตอบแล้ว</button>
+            </div>
+            <select id="admin-dept-filter" class="select" style="max-width:240px;">
+              <option value="">ทุกหน่วยงาน</option>
+            </select>
+            <input type="text" id="admin-search" class="input" style="max-width:260px;" placeholder="ค้นหาชื่อ / หน่วยงาน / ไซส์..." />
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ลำดับ</th>
+                  <th>ชื่อ - นามสกุล</th>
+                  <th>หน่วยงาน</th>
+                  <th>ไซส์</th>
+                  <th>หมายเหตุ (Admin)</th>
+                  <th>อัปเดตล่าสุด</th>
+                  <th style="text-align:right;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-staff-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ประวัติการเปลี่ยนแปลงล่าสุด -->
+        <div id="admin-logs-card" class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>ประวัติการบันทึก/แก้ไขล่าสุด</span>
+            </h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>วันเวลา</th>
+                  <th>กิจกรรม</th>
+                  <th>ชื่อ - นามสกุล</th>
+                  <th>ไซส์เดิม → ใหม่</th>
+                  <th>ผู้ดำเนินการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    MAE THA TEAM LAMPANG (โรงพยาบาลแม่ทะ) — HEALTH SPORTS DAY | ระบบสำรวจไซส์เสื้อออนไลน์ 100% Cloud
+  </footer>
+
+  <!-- ==================================================================
+       MODALS
+       ================================================================== -->
+  <!-- Modal: ตารางไซส์เสื้อ -->
+  <div id="modal-size-chart" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-size-title">
+    <div class="modal-box wide">
+      <button type="button" class="modal-close" data-close-modal="modal-size-chart" aria-label="ปิด">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h2 id="modal-size-title" class="font-heading" style="margin:0 0 14px; display:flex; align-items:center; gap:10px;">
+        <svg class="icon icon-lg icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+        <span>ตารางเทียบไซส์เสื้อกีฬา (หน่วย: นิ้ว)</span>
+      </h2>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:18px; align-items:center;">
+        <div>
+          <img src="assets/size-chart.jpg" alt="ตารางไซส์เสื้อ SS ถึง 4XL" style="border-radius:14px; border:1px solid var(--slate-200);" />
+        </div>
+        <div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ไซส์</th>
+                  <th>รอบอก (นิ้ว)</th>
+                  <th>ความยาว (นิ้ว)</th>
+                </tr>
+              </thead>
+              <tbody id="modal-size-table-body"></tbody>
+            </table>
+          </div>
+          <p style="font-size:0.84rem; color:var(--slate-500); margin:12px 0 0; display:flex; align-items:flex-start; gap:7px;">
+            <svg class="icon icon-sm icon-pink" style="margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>แนะนำ: วัดรอบอกเสื้อตัวที่ใส่สบายเป็นประจำแล้วเทียบกับตาราง หากชอบใส่หลวมสบายให้เผื่อขึ้น 1 ไซส์</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ขยายภาพตัวอย่างแบบเสื้อ -->
+  <div id="modal-shirt-zoom" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="ภาพขยายแบบเสื้อตัวอย่าง">
+    <div class="modal-box wide" style="text-align:center;">
+      <button type="button" class="modal-close" data-close-modal="modal-shirt-zoom" aria-label="ปิด">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h3 class="font-heading" style="margin:0 0 4px;">ภาพตัวอย่างแบบเสื้อกีฬา (รพ.แม่ทะ)</h3>
+      <p style="margin:0 0 14px; font-size:0.86rem; color:var(--slate-500);">* รูปภาพเสื้อนี้เป็นเพียงแบบตัวอย่างสำหรับประกอบการสำรวจไซส์เท่านั้น</p>
+      <img src="assets/shirt-mockup.jpg" alt="ภาพตัวอย่างแบบเสื้อกีฬาขนาดใหญ่" style="border-radius:14px; margin:0 auto;" />
+    </div>
+  </div>
+
+  <!-- Modal: Alert แจ้งเตือนยืนยันการแก้ไขไซส์ -->
+  <div id="modal-confirm-edit" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirm-edit-title">
+    <div class="modal-box" style="max-width:440px; text-align:center;">
+      <button type="button" class="modal-close" data-close-modal="modal-confirm-edit" aria-label="ปิด">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="confirm-icon-circle" aria-hidden="true">
+        <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+      </div>
+      <h2 id="confirm-edit-title" class="font-heading" style="margin:0 0 6px; color:var(--slate-900);">ยืนยันการแก้ไขไซส์เสื้อ?</h2>
+      <p id="confirm-edit-desc" style="margin:0; color:var(--slate-600); font-size:0.95rem;">
+        รายชื่อนี้เคยบันทึกไซส์เสื้อไว้แล้ว ต้องการเปลี่ยนไซส์หรือไม่
+      </p>
+      <div id="confirm-edit-diff" class="size-diff-pill"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-confirm-edit">ยกเลิก</button>
+        <button type="button" id="btn-confirm-edit-ok" class="btn btn-primary">ยืนยันการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: บันทึกสำเร็จ (ใบยืนยัน) -->
+  <div id="modal-success" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="success-title">
+    <div class="modal-box">
+      <button type="button" class="modal-close" data-close-modal="modal-success" aria-label="ปิด">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="success-receipt">
+        <div class="success-check" aria-hidden="true">
+          <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2 id="success-title" class="font-heading" style="margin:0 0 4px; color:var(--green-700);">บันทึกไซส์เสื้อเรียบร้อยแล้ว!</h2>
+        <p style="margin:0; color:var(--slate-500); font-size:0.9rem;">ท่านสามารถแคปหน้าจอนี้เก็บไว้เป็นหลักฐานได้</p>
+        <div id="receipt-summary" class="receipt-summary"></div>
+        <button type="button" class="btn btn-primary btn-block" data-close-modal="modal-success">ตกลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin แก้ไขข้อมูลเจ้าหน้าที่ -->
+  <div id="modal-admin-edit" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-edit-title">
+    <div class="modal-box">
+      <button type="button" class="modal-close" data-close-modal="modal-admin-edit" aria-label="ปิด">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h2 id="admin-edit-title" class="font-heading" style="margin:0 0 4px;">แก้ไขข้อมูลเจ้าหน้าที่</h2>
+      <div id="admin-edit-subtitle" style="font-size:0.9rem; color:var(--slate-500); margin-bottom:16px;">-</div>
+
+      <form id="admin-edit-form">
+        <input type="hidden" id="admin-edit-id" />
+        <div class="field-group">
+          <label class="field-label" for="admin-edit-size">ไซส์เสื้อ</label>
+          <select id="admin-edit-size" class="select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="admin-edit-note">หมายเหตุ (สำหรับแอดมิน)</label>
+          <input type="text" id="admin-edit-note" class="input" placeholder="บันทึกเพิ่มเติม (ถ้ามี)" />
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+          <button type="submit" id="btn-admin-save-staff" class="btn btn-primary" style="flex:1;">บันทึกการแก้ไข</button>
+          <button type="button" id="btn-admin-clear-staff" class="btn btn-danger btn-sm">ล้างไซส์ออก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
