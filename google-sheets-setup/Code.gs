@@ -55,6 +55,8 @@ var COL = {
  */
 function setupSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  // บังคับตั้งค่าเขตเวลาของ Google Sheets เป็นเวลาประเทศไทย (GMT+7)
+  ss.setSpreadsheetTimeZone('Asia/Bangkok');
 
   // 1. ตรวจสอบหรือเปลี่ยนชื่อชีตแรกเป็น Staff
   var staffSheet = ss.getSheetByName(SHEET_STAFF);
@@ -63,6 +65,8 @@ function setupSheets() {
     staffSheet.setName(SHEET_STAFF);
   }
   staffSheet.setFrozenRows(1);
+  // ตั้งคอลัมน์ S (วันที่บันทึก/แก้ไขล่าสุด) เป็นข้อความธรรมดาเพื่อไม่ให้ Sheets แปลงเขตเวลาผิด
+  staffSheet.getRange('S:S').setNumberFormat('@');
 
   var extraHeaders = [
     'ไซส์เสื้อ',
@@ -138,6 +142,7 @@ function setupSheets() {
     var logHeaders = [['วันเวลา', 'การกระทำ', 'ลำดับ', 'ชื่อ-นามสกุล', 'ไซส์เดิม', 'ไซส์ใหม่', 'ผู้ดำเนินการ', 'หมายเหตุ']];
     logsSheet.getRange(1, 1, 1, 8).setValues(logHeaders);
     logsSheet.getRange(1, 1, 1, 8).setBackground('#334155').setFontColor('#FFFFFF').setFontWeight('bold');
+    logsSheet.getRange('A:A').setNumberFormat('@');
     logsSheet.setFrozenRows(1);
     logsSheet.autoResizeColumns(1, 8);
   }
@@ -275,6 +280,8 @@ function handleSubmit(body) {
     var existingNote = String(row[COL.NOTE] || '');
 
     var sheetRowNum = rowIndex + 2;
+    // บังคับเก็บคอลัมน์วันที่ (S) เป็น Plain Text เพื่อไม่ให้ Google Sheets แปลง Timezone เพี้ยน
+    sheet.getRange(sheetRowNum, 19).setNumberFormat('@');
     sheet.getRange(sheetRowNum, 15, 1, 7).setValues([[
       size,
       existingPhone,
@@ -374,6 +381,7 @@ function handleAdminUpdateStaff(body) {
     var newEditCount = clearEntry ? 0 : editCount;
     var newUpdatedBy = clearEntry ? '' : 'Admin';
 
+    sheet.getRange(rowIndex + 2, 19).setNumberFormat('@');
     sheet.getRange(rowIndex + 2, 15, 1, 7).setValues([[
       newSize,
       String(row[COL.PHONE] || ''),
@@ -621,7 +629,9 @@ function appendLog(action, staffId, fullName, oldSize, newSize, actor, note) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_LOGS);
     if (!sheet) return;
-    sheet.appendRow([formatNow(), action, staffId, fullName, oldSize, newSize, actor, note || '']);
+    var nextRow = sheet.getLastRow() + 1;
+    sheet.getRange(nextRow, 1).setNumberFormat('@');
+    sheet.getRange(nextRow, 1, 1, 8).setValues([[formatNow(), action, staffId, fullName, oldSize, newSize, actor, note || '']]);
   } catch (e) {
     // ignore log errors
   }
@@ -655,13 +665,15 @@ function toBool(val, defaultVal) {
 }
 
 function formatNow() {
-  return Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  return Utilities.formatDate(new Date(), 'GMT+07:00', 'yyyy-MM-dd HH:mm:ss');
 }
 
 function formatCellDate(val) {
   if (!val) return '';
   if (Object.prototype.toString.call(val) === '[object Date]') {
-    return Utilities.formatDate(val, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+    // หากเซลล์เดิมถูก Google Sheets แปลงเป็น Date ตาม Timezone ของชีต ให้ดึงค่าตาม Timezone ของชีตเดิมคืนมาเพื่อไม่ให้เพี้ยนซ้ำ
+    var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'GMT+07:00';
+    return Utilities.formatDate(val, tz, 'yyyy-MM-dd HH:mm:ss');
   }
   return String(val);
 }

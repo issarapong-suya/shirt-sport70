@@ -19,7 +19,8 @@
     checkSm: '<svg class="icon icon-sm" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     alertLg: '<svg class="icon icon-xl icon-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
     arrowRight: '<svg class="icon" style="color:var(--slate-400);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
-    save: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>'
+    save: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+    closeSm: '<svg class="icon icon-sm" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
   };
 
   // Application State
@@ -40,8 +41,11 @@
     // Dashboard filters
     dashGroupMode: 'dept', // 'dept' | 'mission'
     dashStatus: 'all',     // 'all' | 'pending' | 'done'
+    dashSize: '',          // '' | 'SS'..'4XL'
     dashDept: '',
+    dashMissionGroup: '',
     dashSearch: '',
+    topSizeCode: '',
     // Admin state
     adminPassword: '',
     adminAuthenticated: false,
@@ -321,6 +325,17 @@
     return `${s.prefix || ''}${s.firstName || ''} ${s.lastName || ''}`.trim();
   }
 
+  function formatThaiTimestamp(str) {
+    if (!str) return '-';
+    const s = String(str).trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (m) {
+      const yearBE = Number(m[1]) + 543;
+      return `${m[3]}/${m[2]}/${yearBE} ${m[4]}:${m[5]} น.`;
+    }
+    return s;
+  }
+
   let toastTimer = null;
   function showToast(msg, type = 'info') {
     const el = $('toast');
@@ -469,6 +484,12 @@
 
     $('admin-edit-size').innerHTML = `<option value="">— ยังไม่เลือกไซส์ —</option>` +
       SIZES.map(sz => `<option value="${escapeHtml(sz.code)}">${escapeHtml(sz.label)} (อก ${sz.chest}" / ยาว ${sz.length}")</option>`).join('');
+
+    const dashSizeEl = $('dash-size-filter');
+    if (dashSizeEl) {
+      dashSizeEl.innerHTML = `<option value="">ทุกไซส์</option>` +
+        SIZES.map(sz => `<option value="${escapeHtml(sz.code)}">ไซส์ ${escapeHtml(sz.label)}</option>`).join('');
+    }
   }
 
   function setSelectedSize(code) {
@@ -535,7 +556,7 @@
     if (person.hasResponded) {
       existingBanner.style.display = 'flex';
       $('existing-size-label').textContent = person.size;
-      $('existing-updated-label').textContent = person.updatedAt ? `(อัปเดต: ${person.updatedAt})` : '';
+      $('existing-updated-label').textContent = person.updatedAt ? `(อัปเดต: ${formatThaiTimestamp(person.updatedAt)})` : '';
       setSelectedSize(person.size);
       submitText.textContent = 'บันทึกการแก้ไขไซส์เสื้อ';
     } else {
@@ -636,7 +657,7 @@
         <div class="receipt-row"><span>ชื่อ - นามสกุล</span><strong>${escapeHtml(fullName(res.record))}</strong></div>
         <div class="receipt-row"><span>หน่วยงาน</span><strong>${escapeHtml(res.record.department)}</strong></div>
         <div class="receipt-row"><span>ไซส์เสื้อที่เลือก</span><strong style="color:var(--pink-600); font-size:1.15rem;">${escapeHtml(res.record.size)} ${szObj ? `(อก ${szObj.chest}" / ยาว ${szObj.length}")` : ''}</strong></div>
-        <div class="receipt-row"><span>เวลาบันทึก</span><strong>${escapeHtml(res.record.updatedAt || res.serverTime)}</strong></div>
+        <div class="receipt-row"><span>เวลาบันทึก</span><strong>${escapeHtml(formatThaiTimestamp(res.record.updatedAt || res.serverTime))}</strong></div>
       `;
       openModal('modal-success');
       showToast(res.message || 'บันทึกเรียบร้อย', 'success');
@@ -648,8 +669,114 @@
   }
 
   /* ==========================================================================
-     TAB 2: DASHBOARD
+     TAB 2: DASHBOARD (INTERACTIVE KPI CARDS + SIZE BARS + DEPT PROGRESS)
      ========================================================================== */
+  function syncDashboardFilterControls() {
+    $('dash-status-pills').querySelectorAll('.filter-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.status === state.dashStatus);
+    });
+    if ($('dash-size-filter')) $('dash-size-filter').value = state.dashSize;
+    if ($('dash-dept-filter')) $('dash-dept-filter').value = state.dashDept;
+    if ($('dash-search')) $('dash-search').value = state.dashSearch;
+
+    // Highlight active KPI Card
+    const kpiTotal = $('kpi-card-total');
+    const kpiResp = $('kpi-card-responded');
+    const kpiPend = $('kpi-card-pending');
+    const kpiTop = $('kpi-card-topsize');
+    if (kpiTotal && kpiResp && kpiPend && kpiTop) {
+      const isTopActive = Boolean(state.topSizeCode && state.dashSize === state.topSizeCode);
+      kpiTop.classList.toggle('active', isTopActive);
+      kpiResp.classList.toggle('active', !isTopActive && state.dashStatus === 'done' && !state.dashSize);
+      kpiPend.classList.toggle('active', !isTopActive && state.dashStatus === 'pending');
+      kpiTotal.classList.toggle('active', !isTopActive && state.dashStatus === 'all' && !state.dashSize && !state.dashDept && !state.dashMissionGroup);
+    }
+
+    // Highlight active Size bar
+    document.querySelectorAll('#size-bars-container .size-bar-row').forEach(row => {
+      row.classList.toggle('active', Boolean(state.dashSize && row.dataset.size === state.dashSize));
+    });
+
+    // Highlight active Dept / Mission row
+    document.querySelectorAll('#dept-progress-list .dept-item').forEach(el => {
+      const name = el.dataset.groupName;
+      const isActive = state.dashGroupMode === 'dept'
+        ? (state.dashDept === name)
+        : (state.dashMissionGroup === name);
+      el.classList.toggle('active', isActive);
+    });
+  }
+
+  function scrollToDashTable() {
+    const card = $('dash-staff-card');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function clearAllDashFilters() {
+    state.dashStatus = 'all';
+    state.dashSize = '';
+    state.dashDept = '';
+    state.dashMissionGroup = '';
+    state.dashSearch = '';
+    syncDashboardFilterControls();
+    renderDashStaffTable();
+  }
+
+  function renderActiveFilterChips() {
+    const wrap = $('dash-active-filters');
+    if (!wrap) return;
+    const chips = [];
+    if (state.dashStatus === 'done') {
+      chips.push({ label: 'สถานะ: ตอบแล้ว', key: 'status' });
+    } else if (state.dashStatus === 'pending') {
+      chips.push({ label: 'สถานะ: ยังไม่ตอบ', key: 'status' });
+    }
+    if (state.dashSize) {
+      chips.push({ label: `ไซส์: ${state.dashSize}`, key: 'size' });
+    }
+    if (state.dashDept) {
+      chips.push({ label: `หน่วยงาน: ${state.dashDept}`, key: 'dept' });
+    }
+    if (state.dashMissionGroup) {
+      chips.push({ label: `กลุ่มภารกิจ: ${state.dashMissionGroup}`, key: 'mission' });
+    }
+    if (state.dashSearch.trim()) {
+      chips.push({ label: `คำค้น: "${state.dashSearch.trim()}"`, key: 'search' });
+    }
+
+    if (chips.length === 0) {
+      wrap.style.display = 'none';
+      wrap.innerHTML = '';
+      return;
+    }
+
+    wrap.style.display = 'flex';
+    wrap.innerHTML =
+      `<span style="font-weight:700; color:var(--pink-800);">กำลังกรอง:</span>` +
+      chips.map(c => `
+        <span class="filter-chip">
+          ${escapeHtml(c.label)}
+          <button type="button" data-remove-filter="${c.key}" aria-label="ลบตัวกรอง">${SVG.closeSm}</button>
+        </span>
+      `).join('') +
+      `<button type="button" class="btn-clear-filters" id="btn-clear-dash-filters">ล้างตัวกรองทั้งหมด</button>`;
+
+    wrap.querySelectorAll('[data-remove-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.removeFilter;
+        if (k === 'status') state.dashStatus = 'all';
+        if (k === 'size') state.dashSize = '';
+        if (k === 'dept') state.dashDept = '';
+        if (k === 'mission') state.dashMissionGroup = '';
+        if (k === 'search') state.dashSearch = '';
+        syncDashboardFilterControls();
+        renderDashStaffTable();
+      });
+    });
+    const clearBtn = $('btn-clear-dash-filters');
+    if (clearBtn) clearBtn.addEventListener('click', clearAllDashFilters);
+  }
+
   function renderDashboard() {
     const st = state.stats || computeStats(state.staff);
     $('kpi-total').textContent = st.total;
@@ -657,7 +784,7 @@
     $('kpi-percent').textContent = `${st.percent}% ของทั้งหมด`;
     $('kpi-pending').textContent = st.pending;
 
-    let topCode = '-';
+    let topCode = '';
     let topCount = 0;
     SIZES.forEach(sz => {
       const cnt = (st.bySize && st.bySize[sz.code]) || 0;
@@ -666,7 +793,8 @@
         topCode = sz.code;
       }
     });
-    $('kpi-top-size').textContent = topCode;
+    state.topSizeCode = topCode;
+    $('kpi-top-size').textContent = topCode || '-';
     $('kpi-top-size-count').textContent = topCount > 0 ? `${topCount} ตัว` : 'ยังไม่มีข้อมูล';
     $('dash-total-shirts').textContent = `รวม ${st.responded} ตัว`;
 
@@ -675,10 +803,11 @@
       const cnt = (st.bySize && st.bySize[sz.code]) || 0;
       const pctBar = Math.round((cnt / maxSizeCount) * 100);
       const pctShare = st.responded > 0 ? Math.round((cnt / st.responded) * 100) : 0;
+      const isAct = state.dashSize === sz.code;
       return `
-        <div class="size-bar-row">
+        <div class="size-bar-row ${isAct ? 'active' : ''}" role="button" tabindex="0" data-size="${escapeHtml(sz.code)}" title="คลิกเพื่อดูรายชื่อผู้ที่เลือกไซส์ ${escapeHtml(sz.label)}">
           <div class="size-bar-label">${escapeHtml(sz.label)}</div>
-          <div class="size-bar-track" title="ไซส์ ${sz.label}: ${cnt} ตัว (${pctShare}%)">
+          <div class="size-bar-track">
             <div class="size-bar-fill" style="width:${cnt > 0 ? Math.max(4, pctBar) : 0}%;"></div>
           </div>
           <div class="size-bar-count">${cnt} <span style="font-weight:500; font-size:0.78rem; color:var(--slate-400);">(${pctShare}%)</span></div>
@@ -686,12 +815,32 @@
       `;
     }).join('');
 
+    $('size-bars-container').querySelectorAll('.size-bar-row').forEach(row => {
+      const toggleSize = () => {
+        const code = row.dataset.size;
+        if (state.dashSize === code) {
+          state.dashSize = '';
+        } else {
+          state.dashSize = code;
+          state.dashStatus = 'done';
+        }
+        syncDashboardFilterControls();
+        renderDashStaffTable();
+        scrollToDashTable();
+      };
+      row.addEventListener('click', toggleSize);
+      row.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSize(); }
+      });
+    });
+
     const groups = state.dashGroupMode === 'mission' ? (st.byMissionGroup || []) : (st.byDepartment || []);
     $('dept-progress-list').innerHTML = groups.map(g => {
       const pct = g.total > 0 ? Math.round((g.responded / g.total) * 100) : 0;
       const isDoneAll = g.pending === 0 && g.total > 0;
+      const isAct = state.dashGroupMode === 'dept' ? (state.dashDept === g.name) : (state.dashMissionGroup === g.name);
       return `
-        <div class="dept-item" data-group-name="${escapeHtml(g.name)}">
+        <div class="dept-item ${isAct ? 'active' : ''}" role="button" tabindex="0" data-group-name="${escapeHtml(g.name)}">
           <div class="dept-item-top">
             <span>${escapeHtml(g.name)}</span>
             <span class="dept-item-nums">
@@ -707,29 +856,38 @@
     }).join('');
 
     $('dept-progress-list').querySelectorAll('.dept-item').forEach(el => {
-      el.addEventListener('click', () => {
+      const toggleGroup = () => {
+        const name = el.dataset.groupName;
         if (state.dashGroupMode === 'dept') {
-          state.dashDept = el.dataset.groupName;
-          $('dash-dept-filter').value = state.dashDept;
+          state.dashMissionGroup = '';
+          state.dashDept = (state.dashDept === name) ? '' : name;
         } else {
           state.dashDept = '';
-          $('dash-dept-filter').value = '';
-          state.dashSearch = el.dataset.groupName;
-          $('dash-search').value = state.dashSearch;
+          state.dashMissionGroup = (state.dashMissionGroup === name) ? '' : name;
         }
+        syncDashboardFilterControls();
         renderDashStaffTable();
+        scrollToDashTable();
+      };
+      el.addEventListener('click', toggleGroup);
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGroup(); }
       });
     });
 
+    syncDashboardFilterControls();
     renderDashStaffTable();
   }
 
   function renderDashStaffTable() {
+    renderActiveFilterChips();
     const q = state.dashSearch.trim().toLowerCase();
     const rows = state.staff.filter(s => {
       if (state.dashStatus === 'done' && !s.hasResponded) return false;
       if (state.dashStatus === 'pending' && s.hasResponded) return false;
+      if (state.dashSize && s.size !== state.dashSize) return false;
       if (state.dashDept && s.department !== state.dashDept) return false;
+      if (state.dashMissionGroup && s.missionGroup !== state.dashMissionGroup) return false;
       if (q) {
         const hay = `${s.id} ${fullName(s)} ${s.position} ${s.department} ${s.missionGroup} ${s.size}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -755,7 +913,7 @@
             ? `<span class="badge badge-done">${SVG.checkSm} ไซส์ ${escapeHtml(s.size)}</span>`
             : `<span class="badge badge-pending">ยังไม่ตอบ</span>`}
         </td>
-        <td style="font-size:0.84rem; color:var(--slate-500);">${escapeHtml(s.updatedAt || '-')}</td>
+        <td style="font-size:0.84rem; color:var(--slate-500); white-space:nowrap;">${escapeHtml(formatThaiTimestamp(s.updatedAt))}</td>
       </tr>
     `).join('');
   }
@@ -900,8 +1058,8 @@
         <td style="font-size:0.84rem; color:var(--slate-600);">
           ${s.note ? escapeHtml(s.note) : '<span style="color:var(--slate-400);">-</span>'}
         </td>
-        <td style="font-size:0.8rem; color:var(--slate-500);">
-          ${escapeHtml(s.updatedAt || '-')}
+        <td style="font-size:0.8rem; color:var(--slate-500); white-space:nowrap;">
+          ${escapeHtml(formatThaiTimestamp(s.updatedAt))}
           ${s.updatedBy ? `<div>(${escapeHtml(s.updatedBy)})</div>` : ''}
         </td>
         <td style="text-align:right;">
@@ -923,7 +1081,7 @@
     }
     tbody.innerHTML = state.adminLogs.map(l => `
       <tr>
-        <td style="white-space:nowrap; font-size:0.82rem;">${escapeHtml(l.timestamp)}</td>
+        <td style="white-space:nowrap; font-size:0.82rem;">${escapeHtml(formatThaiTimestamp(l.timestamp))}</td>
         <td><span class="badge badge-slate">${escapeHtml(l.action)}</span></td>
         <td>${escapeHtml(l.fullName)}</td>
         <td><strong>${escapeHtml(l.oldSize)} → ${escapeHtml(l.newSize)}</strong></td>
@@ -1153,7 +1311,36 @@
       }
     });
 
-    // Dashboard controls
+    // Dashboard controls (KPI Cards, Size Filter, Status Pills, Dept, Search)
+    document.querySelectorAll('.kpi-card[data-kpi]').forEach(card => {
+      card.addEventListener('click', () => {
+        const mode = card.dataset.kpi;
+        if (mode === 'all') {
+          state.dashStatus = 'all';
+          state.dashSize = '';
+          state.dashDept = '';
+          state.dashMissionGroup = '';
+          state.dashSearch = '';
+        } else if (mode === 'done') {
+          state.dashStatus = 'done';
+          state.dashSize = '';
+        } else if (mode === 'pending') {
+          state.dashStatus = 'pending';
+          state.dashSize = '';
+        } else if (mode === 'topsize') {
+          if (!state.topSizeCode) {
+            showToast('ยังไม่มีข้อมูลไซส์ยอดนิยม');
+            return;
+          }
+          state.dashStatus = 'done';
+          state.dashSize = state.topSizeCode;
+        }
+        syncDashboardFilterControls();
+        renderDashStaffTable();
+        scrollToDashTable();
+      });
+    });
+
     document.querySelectorAll('[data-group-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-group-mode]').forEach(b => b.classList.remove('active'));
@@ -1165,15 +1352,24 @@
 
     $('dash-status-pills').querySelectorAll('.filter-pill').forEach(btn => {
       btn.addEventListener('click', () => {
-        $('dash-status-pills').querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         state.dashStatus = btn.dataset.status;
+        if (state.dashStatus === 'pending') state.dashSize = '';
+        syncDashboardFilterControls();
         renderDashStaffTable();
       });
     });
 
+    $('dash-size-filter').addEventListener('change', e => {
+      state.dashSize = e.target.value;
+      if (state.dashSize) state.dashStatus = 'done';
+      syncDashboardFilterControls();
+      renderDashStaffTable();
+    });
+
     $('dash-dept-filter').addEventListener('change', e => {
       state.dashDept = e.target.value;
+      if (state.dashDept) state.dashMissionGroup = '';
+      syncDashboardFilterControls();
       renderDashStaffTable();
     });
     $('dash-search').addEventListener('input', e => {

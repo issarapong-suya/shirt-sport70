@@ -210,28 +210,40 @@
          TAB 2: Dashboard สรุปยอด & เช็กรายชื่อ
          ================================================================== -->
     <section id="tab-dashboard" class="tab-panel">
-      <!-- KPI Cards -->
+      <!-- KPI Cards (คลิกโต้ตอบกับรายชื่อด้านล่างได้) -->
       <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">เจ้าหน้าที่ทั้งหมด</div>
+        <button type="button" id="kpi-card-total" class="kpi-card active" data-kpi="all">
+          <div class="kpi-label">
+            <span>เจ้าหน้าที่ทั้งหมด</span>
+            <span class="kpi-click-hint">คลิกดูทั้งหมด</span>
+          </div>
           <div id="kpi-total" class="kpi-value">0</div>
           <div class="kpi-sub">รายชื่อตามฐานข้อมูล รพ.แม่ทะ</div>
-        </div>
-        <div class="kpi-card green">
-          <div class="kpi-label">ส่งข้อมูลแล้ว</div>
+        </button>
+        <button type="button" id="kpi-card-responded" class="kpi-card green" data-kpi="done">
+          <div class="kpi-label">
+            <span>ส่งข้อมูลแล้ว</span>
+            <span class="kpi-click-hint">คลิกกรอง</span>
+          </div>
           <div id="kpi-responded" class="kpi-value">0</div>
           <div id="kpi-percent" class="kpi-sub">0% ของทั้งหมด</div>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label">ยังไม่ส่งข้อมูล</div>
+        </button>
+        <button type="button" id="kpi-card-pending" class="kpi-card amber" data-kpi="pending">
+          <div class="kpi-label">
+            <span>ยังไม่ส่งข้อมูล</span>
+            <span class="kpi-click-hint">คลิกกรอง</span>
+          </div>
           <div id="kpi-pending" class="kpi-value">0</div>
           <div class="kpi-sub">รอการยืนยันไซส์</div>
-        </div>
-        <div class="kpi-card pink">
-          <div class="kpi-label">ไซส์ยอดนิยม</div>
+        </button>
+        <button type="button" id="kpi-card-topsize" class="kpi-card pink" data-kpi="topsize">
+          <div class="kpi-label">
+            <span>ไซส์ยอดนิยม</span>
+            <span class="kpi-click-hint">คลิกดูรายชื่อ</span>
+          </div>
           <div id="kpi-top-size" class="kpi-value">-</div>
           <div id="kpi-top-size-count" class="kpi-sub">0 ตัว</div>
-        </div>
+        </button>
       </div>
 
       <!-- กราฟไซส์ + ความคืบหน้าตามหน่วยงาน -->
@@ -244,6 +256,7 @@
             </h2>
             <span id="dash-total-shirts" class="badge badge-pink">รวม 0 ตัว</span>
           </div>
+          <div style="font-size:0.8rem; color:var(--slate-500); margin:-10px 0 10px;">คลิกที่แถบไซส์เพื่อกรองรายชื่อผู้ที่เลือกไซส์นั้นด้านล่าง</div>
           <div id="size-bars-container"></div>
         </div>
 
@@ -264,7 +277,7 @@
       </div>
 
       <!-- ตารางตรวจสอบรายชื่อ -->
-      <div class="card">
+      <div id="dash-staff-card" class="card">
         <div class="card-header">
           <h2 class="card-title">
             <svg class="icon icon-pink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
@@ -273,16 +286,21 @@
           <span id="dash-list-count" class="badge badge-slate">แสดง 0 รายการ</span>
         </div>
 
+        <div id="dash-active-filters" class="active-filters-bar" style="display:none;"></div>
+
         <div class="filter-bar">
           <div class="filter-pills" id="dash-status-pills">
             <button type="button" class="filter-pill active" data-status="all">ทั้งหมด</button>
             <button type="button" class="filter-pill" data-status="pending">ยังไม่ตอบ</button>
             <button type="button" class="filter-pill" data-status="done">ตอบแล้ว</button>
           </div>
-          <select id="dash-dept-filter" class="select" style="max-width:250px;">
+          <select id="dash-size-filter" class="select" style="max-width:155px;">
+            <option value="">ทุกไซส์</option>
+          </select>
+          <select id="dash-dept-filter" class="select" style="max-width:230px;">
             <option value="">ทุกหน่วยงาน</option>
           </select>
-          <input type="text" id="dash-search" class="input" style="max-width:260px;" placeholder="ค้นหาชื่อ / ตำแหน่ง..." />
+          <input type="text" id="dash-search" class="input" style="max-width:240px;" placeholder="ค้นหาชื่อ / ตำแหน่ง..." />
         </div>
 
         <div class="table-wrap">
